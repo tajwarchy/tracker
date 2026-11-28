@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MBA Mock Calendar</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#76746c;--line:#e3e0d8;--mock:#e8f1ff;--mockb:#9bbcf0;--done:#d9f2e0;--doneb:#52b36f;--gap:#f0eee8;--rev:#fff3d6;--revb:#e6b94d;--exam:#ffe0dc;--examb:#d9534a;--acc:#2f6fdb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#201f1d;--ink:#f0eee8;--mute:#9a978d;--line:#34322e;--mock:#1d2a40;--mockb:#3f5f94;--done:#1b3524;--doneb:#4aa766;--gap:#1b1a18;--rev:#3a3017;--revb:#a98a2f;--exam:#431f1c;--examb:#d9534a;--acc:#6b9cf0}}
+:root[data-theme="dark"]{--bg:#161615;--card:#201f1d;--ink:#f0eee8;--mute:#9a978d;--line:#34322e;--mock:#1d2a40;--mockb:#3f5f94;--done:#1b3524;--doneb:#4aa766;--gap:#1b1a18;--rev:#3a3017;--revb:#a98a2f;--exam:#431f1c;--examb:#d9534a;--acc:#6b9cf0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 14px 40px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:13px}
+.prog{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--doneb);transition:width .25s}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+button{font:inherit;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:4px 10px;cursor:pointer}
+.month{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:16px}
+.month h2{font-size:16px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dow{font-size:11px;color:var(--mute);text-align:center;padding-bottom:2px}
+.c{min-height:62px;border-radius:8px;border:1px solid var(--line);padding:4px 5px;font-size:11px;position:relative;display:flex;flex-direction:column;gap:2px}
+.c b{font-size:12px}
+.c.off{border:none;background:none}
+.c.gap{background:var(--gap);color:var(--mute)}
+.c.mock{background:var(--mock);border-color:var(--mockb);cursor:pointer;user-select:none}
+.c.mock.done{background:var(--done);border-color:var(--doneb)}
+.c.mock.done .t::before{content:"\2713  "}
+.c.rev{background:var(--rev);border-color:var(--revb)}
+.c.exam{background:var(--exam);border-color:var(--examb);font-weight:600}
+.c.today{outline:2px solid var(--acc);outline-offset:1px}
+.t{font-size:11px;line-height:1.2}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:16px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid}
+.l1::before{background:var(--mock);border-color:var(--mockb)}.l2::before{background:var(--done);border-color:var(--doneb)}.l3::before{background:var(--gap);border-color:var(--line)}.l4::before{background:var(--rev);border-color:var(--revb)}.l5::before{background:var(--exam);border-color:var(--examb)}
+@media (max-width:480px){.c{min-height:54px;padding:3px}.t{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MBA Mock Test Calendar</h1>
+  <p class="sub">30 mocks &middot; 1 Dec to 4 Jan &middot; Fridays off &middot; Test on 8 Jan. Tap a mock day to tick it.</p>
+  <div class="prog">
+    <div class="row"><strong id="count">0 / 30 done</strong><button id="reset">Reset</button></div>
+    <div class="bar"><i id="fill"></i></div>
+  </div>
+  <div class="legend"><span class="l1">Mock</span><span class="l2">Done</span><span class="l3">Friday gap</span><span class="l4">Final revision</span><span class="l5">Exam</span></div>
+  <div id="months"></div>
+</div>
+<script>
+(function(){
+  var KEY="mba-mocks-done", done={};
+  try{done=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){done={};}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}}
+  var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var DOW=["Sat","Sun","Mon","Tue","Wed","Thu","Fri"];
+  var start=new Date(2026,11,1), lastMock=new Date(2027,0,4), exam=new Date(2027,0,8);
+  var plan={}, n=0;
+  function k(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+  for(var d=new Date(start);d<=exam;d.setDate(d.getDate()+1)){
+    var x=new Date(d), key=k(x);
+    if(x.getTime()===exam.getTime()) plan[key]={t:"exam",l:"EXAM"};
+    else if(x.getDay()===5) plan[key]={t:"gap",l:"Rest"};
+    else if(x<=lastMock){n++;plan[key]={t:"mock",l:"Mock "+n,n:n};}
+    else plan[key]={t:"rev",l:"Revise"};
+  }
+  var today=k(new Date());
+  var root=document.getElementById("months");
+  function month(y,m,lastDay){
+    var box=document.createElement("div");box.className="month";
+    box.innerHTML="<h2>"+MON[m]+" "+y+"</h2>";
+    var g=document.createElement("div");g.className="grid";
+    DOW.forEach(function(s){var e=document.createElement("div");e.className="dow";e.textContent=s;g.appendChild(e);});
+    var first=new Date(y,m,1), off=(first.getDay()+1)%7, dim=new Date(y,m+1,0).getDate();
+    for(var i=0;i<off;i++){var b=document.createElement("div");b.className="c off";g.appendChild(b);}
+    for(var day=1;day<=dim;day++){
+      var dt=new Date(y,m,day), key=k(dt), p=plan[key], c=document.createElement("div");
+      c.className="c";
+      c.innerHTML="<b>"+day+"</b>";
+      if(p){
+        c.classList.add(p.t);
+        var t=document.createElement("div");t.className="t";t.textContent=p.l;c.appendChild(t);
+        if(p.t==="mock"){
+          if(done[key])c.classList.add("done");
+          c.onclick=function(key,c){return function(){
+            if(done[key]){delete done[key];c.classList.remove("done");}else{done[key]=1;c.classList.add("done");}
+            save();upd();};}(key,c);
+        }
+      } else c.classList.add("off"),c.style.opacity=".35";
+      if(key===today)c.classList.add("today");
+      g.appendChild(c);
+    }
+    box.appendChild(g);root.appendChild(box);
+  }
+  month(2026,11);month(2027,0);
+  function upd(){
+    var c=0;Object.keys(plan).forEach(function(q){if(plan[q].t==="mock"&&done[q])c++;});
+    document.getElementById("count").textContent=c+" / 30 done";
+    document.getElementById("fill").style.width=(c/30*100)+"%";
+  }
+  document.getElementById("reset").onclick=function(){
+    if(confirm("Clear all ticks?")){done={};save();location.reload();}
+  };
+  upd();
+})();
+</script>
+</body>
+</html>
