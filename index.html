@@ -42,7 +42,7 @@ button{font:inherit;background:none;border:1px solid var(--line);color:var(--mut
 <body>
 <div class="wrap">
   <h1>MBA Mock Test Calendar</h1>
-  <p class="sub">30 mocks &middot; 1 Dec to 4 Jan &middot; Fridays off &middot; Test on 8 Jan. Tap a mock day to tick it.</p>
+  <p class="sub">30 mocks &middot; 3 Dec to 4 Jan &middot; Fridays off except 4 and 11 Dec &middot; Test on 8 Jan. Tap a mock day to tick it.</p>
   <div class="prog">
     <div class="row"><strong id="count">0 / 30 done</strong><button id="reset">Reset</button></div>
     <div class="bar"><i id="fill"></i></div>
@@ -57,13 +57,13 @@ button{font:inherit;background:none;border:1px solid var(--line);color:var(--mut
   function save(){try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}}
   var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
   var DOW=["Sat","Sun","Mon","Tue","Wed","Thu","Fri"];
-  var start=new Date(2026,11,1), lastMock=new Date(2027,0,4), exam=new Date(2027,0,8);
+  var start=new Date(2026,11,3), lastMock=new Date(2027,0,4), exam=new Date(2027,0,8);
   var plan={}, n=0;
   function k(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
   for(var d=new Date(start);d<=exam;d.setDate(d.getDate()+1)){
     var x=new Date(d), key=k(x);
     if(x.getTime()===exam.getTime()) plan[key]={t:"exam",l:"EXAM"};
-    else if(x.getDay()===5) plan[key]={t:"gap",l:"Rest"};
+    else if(x.getDay()===5 && key!=="2026-12-4" && key!=="2026-12-11") plan[key]={t:"gap",l:"Rest"};
     else if(x<=lastMock){n++;plan[key]={t:"mock",l:"Mock "+n,n:n};}
     else plan[key]={t:"rev",l:"Revise"};
   }
